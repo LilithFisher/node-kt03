@@ -1,5 +1,14 @@
+import { config } from '../config/index.js';
+
 export const errorHandler = (err, req, res, next) => {
-  console.error(err);
+  if (config.nodeEnv !== 'test') {
+    console.error(err);
+  }
+
+  // Ошибка превышения размера тела запроса (10kb)
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Размер тела запроса превышает 10kb' });
+  }
 
   // Ошибки Prisma
   if (err.code === 'P2025') {
@@ -19,7 +28,13 @@ export const errorHandler = (err, req, res, next) => {
     });
   }
 
-  res.status(err.status || 500).json({
+  const response = {
     error: err.message || 'Внутренняя ошибка сервера',
-  });
+  };
+
+  if (config.nodeEnv !== 'production') {
+    response.stack = err.stack;
+  }
+
+  res.status(err.status || 500).json(response);
 };
